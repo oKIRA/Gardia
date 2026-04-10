@@ -1,0 +1,77 @@
+{
+  "name": "Guardiã - Proteção e Apoio",
+  "short_name": "Guardiã",
+  "description": "App seguro para mulheres em situação de violência doméstica",
+  "start_url": "/",
+  "display": "standalone",
+  "scope": "/",
+  "orientation": "portrait-primary",
+  "background_color": "#ffffff",
+  "theme_color": "#E91E63",
+  "categories": ["health", "productivity"],
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-maskable.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Emergência",
+      "short_name": "Emergência",
+      "description": "Ativar alerta de emergência",
+      "url": "/emergency",
+      "icons": [
+        {
+          "src": "/icon-emergency.png",
+          "sizes": "96x96",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Contatos",
+      "short_name": "Contatos",
+      "description": "Gerenciar contatos de confiança",
+      "url": "/contacts",
+      "icons": [
+        {
+          "src": "/icon-contacts.png",
+          "sizes": "96x96",
+          "type": "image/png"
+        }
+      ]
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "/screenshot-1.png",
+      "sizes": "540x720",
+      "type": "image/png",
+      "form_factor": "narrow"
+    },
+    {
+      "src": "/screenshot-wide.png",
+      "sizes": "1280x720",
+      "type": "image/png",
+      "form_factor": "wide"
+    }
+  ],
+  "preferences_related": {
+    "prefers_reduced_motion": true
+  }
+}

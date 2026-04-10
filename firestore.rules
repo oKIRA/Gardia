@@ -1,0 +1,37 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && request.auth.token.admin == true;
+    }
+
+    match /trusted_contacts/{contactId} {
+      allow read, update, delete: if isOwner(resource.data.user_id);
+      allow create: if request.resource != null && isOwner(request.resource.data.user_id);
+    }
+
+    match /audit_logs/{logId} {
+      allow create: if request.resource != null && isOwner(request.resource.data.user_id);
+      allow read: if isOwner(resource.data.user_id);
+      allow update, delete: if false;
+    }
+
+    match /resources/{resourceId} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    match /educational_content/{contentId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+  }
+}
