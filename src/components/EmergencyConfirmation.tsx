@@ -8,6 +8,7 @@ import { ContactActionButtons } from './ContactActionButtons';
 interface EmergencyConfirmationProps {
   result: EmergencyDistributionResult;
   onRetry?: (contactId: string) => Promise<boolean>;
+  onSendNext?: () => Promise<boolean>;
   onBack?: () => void;
   isRetrying?: boolean;
 }
@@ -15,10 +16,22 @@ interface EmergencyConfirmationProps {
 export const EmergencyConfirmation: React.FC<EmergencyConfirmationProps> = ({
   result,
   onRetry,
+  onSendNext,
   onBack,
   isRetrying = false
 }) => {
   const [retryingContactId, setRetryingContactId] = React.useState<string | null>(null);
+
+  const formatAttemptTime = (iso?: string) => {
+    if (!iso) return null;
+    const date = new Date(iso);
+    if (Number.isNaN(date.getTime())) return null;
+    return date.toLocaleTimeString('pt-BR', {
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit'
+    });
+  };
 
   const handleRetry = async (contactId: string) => {
     if (!onRetry) return;
@@ -31,7 +44,12 @@ export const EmergencyConfirmation: React.FC<EmergencyConfirmationProps> = ({
     }
   };
 
-  const hasFailures = result.notifiedContacts.some((c) => !c.whatsapp && !c.sms);
+  const pendingCount = result.notifiedContacts.filter(
+    (c) => c.whatsappStatus === 'pending' || (!c.whatsapp && !c.whatsappStatus)
+  ).length;
+  const hasFailures = result.notifiedContacts.some((c) => c.whatsappStatus === 'failed');
+  const failedCount = result.notifiedContacts.filter((c) => c.whatsappStatus === 'failed').length;
+  const firstFailedContact = result.notifiedContacts.find((c) => c.whatsappStatus === 'failed');
 
   return (
     <div className="space-y-6">
@@ -55,9 +73,15 @@ export const EmergencyConfirmation: React.FC<EmergencyConfirmationProps> = ({
 
         <p className="text-gray-700 mb-4">
           {result.successCount > 0
-            ? `${result.successCount} contato(s) notificado(s) com sucesso`
-            : 'Não conseguimos notificar seus contatos'}
+            ? `${result.successCount} contato(s) com WhatsApp aberto` 
+            : 'Ainda não foi possível abrir WhatsApp para os contatos'}
         </p>
+
+        {pendingCount > 0 && (
+          <p className="text-sm text-gray-600">
+            {pendingCount} contato(s) aguardando envio manual para evitar bloqueio do celular.
+          </p>
+        )}
 
         {result.location && (
           <a
@@ -95,6 +119,11 @@ export const EmergencyConfirmation: React.FC<EmergencyConfirmationProps> = ({
                   <div>
                     <h4 className="font-semibold text-gray-800">{contact.name}</h4>
                     <p className="text-sm text-gray-600">{contact.phone}</p>
+                    {contact.lastAttemptAt && (
+                      <p className="text-xs text-gray-500 mt-1">
+                        Ultima tentativa: {formatAttemptTime(contact.lastAttemptAt)}
+                      </p>
+                    )}
                   </div>
                 </div>
 
@@ -105,11 +134,18 @@ export const EmergencyConfirmation: React.FC<EmergencyConfirmationProps> = ({
                     className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium ${
                       contact.whatsapp
                         ? 'bg-success bg-opacity-20 text-success'
+                        : contact.whatsappStatus === 'pending'
+                          ? 'bg-yellow-100 text-yellow-700'
                         : 'bg-red-100 bg-opacity-50 text-red-700'
                     }`}
                   >
                     {contact.whatsapp ? <Check size={16} /> : <AlertCircle size={16} />}
-                    WhatsApp {contact.whatsapp ? 'Enviado' : 'Falhou'}
+                    WhatsApp{' '}
+                    {contact.whatsapp
+                      ? 'Enviado'
+                      : contact.whatsappStatus === 'pending'
+                        ? 'Pendente'
+                        : 'Falhou'}
                   </div>
 
                   <div
@@ -142,7 +178,7 @@ export const EmergencyConfirmation: React.FC<EmergencyConfirmationProps> = ({
                       size={14}
                       className={retryingContactId === contact.id ? 'animate-spin' : ''}
                     />
-                    Reenviar
+                    Abrir WhatsApp
                   </button>
                 )}
               </div>
@@ -160,20 +196,28 @@ export const EmergencyConfirmation: React.FC<EmergencyConfirmationProps> = ({
           Voltar ao Início
         </button>
 
+        {pendingCount > 0 && onSendNext && (
+          <button
+            onClick={onSendNext}
+            disabled={isRetrying}
+            className="w-full bg-success hover:bg-opacity-80 text-white font-bold py-3 rounded-lg transition bg-opacity-70 disabled:opacity-50"
+          >
+            Enviar proximo no WhatsApp ({pendingCount} pendente{pendingCount > 1 ? 's' : ''})
+          </button>
+        )}
+
         {hasFailures && onRetry && (
           <button
             onClick={() => {
-              result.notifiedContacts.forEach((contact) => {
-                if (!contact.whatsapp) {
-                  handleRetry(contact.id);
-                }
-              });
+              if (firstFailedContact) {
+                handleRetry(firstFailedContact.id);
+              }
             }}
             disabled={isRetrying}
             className="w-full bg-secondary hover:bg-opacity-80 text-white font-bold py-3 rounded-lg transition bg-opacity-70 disabled:opacity-50 flex items-center justify-center gap-2"
           >
             <RefreshCw size={20} className={isRetrying ? 'animate-spin' : ''} />
-            Reenviar Todos
+            Tentar novamente 1 falha ({failedCount} restante{failedCount > 1 ? 's' : ''})
           </button>
         )}
       </div>

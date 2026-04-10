@@ -62,15 +62,16 @@ export const EmergencyButton: React.FC<EmergencyButtonProps> = ({
       const result = await triggerAndNotify(location);
 
       // Mostra confirmação inicial
-      const contactsNotified = result.notifiedContacts.filter(
-        (c) => c.sms || c.whatsapp
-      ).length;
+      const contactsOpened = result.notifiedContacts.filter((c) => c.whatsapp).length;
+      const queuedContacts = Math.max(result.notifiedContacts.length - contactsOpened, 0);
 
-      if (contactsNotified > 0) {
+      if (contactsOpened > 0) {
         alert(
-          `🆘 ALERTA ENVIADO COM SUCESSO!\n\n✓ Alerta de emergência registrado\n✓ ${contactsNotified}/${result.notifiedContacts.length} contato(s) notificado(s)\n${
-            location ? '✓ Localização compartilhada' : '⚠️ Sem localização'
-          }\n\nSeus contatos de confiança foram informados e receberão sua localização.`
+          `🆘 ALERTA INICIADO COM SUCESSO!\n\n✓ Alerta de emergência registrado\n✓ ${contactsOpened}/${result.notifiedContacts.length} contato(s) com WhatsApp aberto\n${
+            queuedContacts > 0
+              ? `⚠️ ${queuedContacts} contato(s) pendente(s) para envio manual em sequência`
+              : '✓ Todos os contatos processados'
+          }\n${location ? '✓ Localização compartilhada' : '⚠️ Sem localização'}\n\nContinue na tela de emergência para enviar os próximos contatos com um toque.`
         );
       } else if (result.notifiedContacts.length === 0) {
         alert(
@@ -117,7 +118,7 @@ export const EmergencyButton: React.FC<EmergencyButtonProps> = ({
           ? 'Faça login para usar a emergência'
           : trustedContacts.length === 0
             ? 'Adicione contatos de confiança primeiro'
-            : 'Clique para enviar alerta de emergência para todos os contatos'
+            : 'Clique para iniciar o envio de emergência por WhatsApp'
       }
     >
       {isProcessing || isLoading ? (

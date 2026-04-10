@@ -4,6 +4,9 @@ export interface ContactNotificationStatus {
   phone: string;
   sms: boolean;
   whatsapp: boolean;
+  smsStatus?: 'pending' | 'opened' | 'failed';
+  whatsappStatus?: 'pending' | 'opened' | 'failed';
+  lastAttemptAt?: string;
   call?: boolean;
   error?: string;
 }

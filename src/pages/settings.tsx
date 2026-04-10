@@ -156,18 +156,19 @@ export default function SettingsPage() {
           <div className="bg-white rounded-lg shadow-md p-6 border-l-4 border-success">
             <div className="flex items-center gap-3 mb-4">
               <MessageCircle className="text-success" size={24} />
-              <h3 className="text-xl font-bold text-gray-800">Conectar WhatsApp</h3>
+              <h3 className="text-xl font-bold text-gray-800">Testar WhatsApp, SMS e Ligacao</h3>
             </div>
 
             <p className="text-gray-600 text-sm mb-4">
-              Conecte seu WhatsApp para enviar mensagens de emergência automaticamente para seus contatos de confiança.
+              O app usa WhatsApp nativo do celular por deep link. Nao precisa QR code nem servidor.
+              Use a tela de testes para validar envio com seus contatos.
             </p>
 
             <button
               onClick={() => router.push('/whatsapp-setup')}
               className="w-full bg-success hover:bg-opacity-80 text-white font-bold py-3 rounded-lg transition bg-opacity-70"
             >
-              Configurar WhatsApp
+              Abrir Testes de Mensagens
             </button>
           </div>
 

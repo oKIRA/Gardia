@@ -281,7 +281,15 @@ export const useEmergencyNotifications = () => {
       }
 
       // 2. Prepare notifications for contacts
-      const notifiedContacts: ContactNotificationStatus[] = [];
+      const notifiedContacts: ContactNotificationStatus[] = trustedContacts.map((contact) => ({
+        id: contact.id,
+        name: contact.name,
+        phone: contact.phone,
+        sms: false,
+        whatsapp: false,
+        smsStatus: 'pending',
+        whatsappStatus: 'pending',
+      }));
       let successCount = 0;
 
       // Dynamically import to avoid SSR issues
@@ -292,33 +300,28 @@ export const useEmergencyNotifications = () => {
       const locationLink = location ? generateLocationShareLink(location.latitude, location.longitude) : null;
       const fullMessage = locationLink ? `${message}\n\n📍 ${locationLink}` : message;
 
-      // 3. Send WhatsApp notifications to each contact
-      // Detecta se é mobile
-      // 3. Envia deep link nativo de WhatsApp para cada contato
-      //    Funciona em mobile (app nativo) e desktop (WhatsApp Web)
-      for (let i = 0; i < trustedContacts.length; i++) {
-        const contact = trustedContacts[i];
-        const status: ContactNotificationStatus = {
-          id: contact.id,
-          name: contact.name,
-          phone: contact.phone,
-          sms: false,
-          whatsapp: false,
-        };
-
+      // 3. Abre somente o primeiro contato automaticamente.
+      // Envio em lote com setTimeout costuma ser bloqueado no mobile por falta de gesto direto.
+      if (trustedContacts.length > 0) {
+        const firstContact = trustedContacts[0];
         try {
-          // Pequeno delay escalonado para não sobrescrever aberturas no mobile
-          setTimeout(() => {
-            launchWhatsApp(contact.phone, fullMessage);
-          }, i * 800);
-          status.whatsapp = true;
-          successCount++;
+          launchWhatsApp(firstContact.phone, fullMessage);
+          notifiedContacts[0] = {
+            ...notifiedContacts[0],
+            whatsapp: true,
+            whatsappStatus: 'opened',
+            lastAttemptAt: new Date().toISOString(),
+          };
+          successCount = 1;
         } catch (err) {
-          console.error(`Erro ao abrir WhatsApp para ${contact.name}:`, err);
-          status.error = err instanceof Error ? err.message : 'Erro desconhecido';
+          console.error(`Erro ao abrir WhatsApp para ${firstContact.name}:`, err);
+          notifiedContacts[0] = {
+            ...notifiedContacts[0],
+            whatsappStatus: 'failed',
+            error: err instanceof Error ? err.message : 'Erro desconhecido',
+            lastAttemptAt: new Date().toISOString(),
+          };
         }
-
-        notifiedContacts.push(status);
       }
 
       // 4. Registra no audit log (não bloqueia o fluxo)
@@ -332,6 +335,7 @@ export const useEmergencyNotifications = () => {
               alert_id: alertId,
               contact_count: trustedContacts.length,
               success_count: successCount,
+              queued_count: Math.max(trustedContacts.length - successCount, 0),
               has_location: !!location,
             },
           });
@@ -364,21 +368,28 @@ export const useEmergencyNotifications = () => {
       const contact = trustedContacts.find((c) => c.id === contactId);
       if (!contact) throw new Error('Contato não encontrado');
 
-      const { launchSMS, launchWhatsApp, generateEmergencyMessage } = await import('./messaging');
+      const { launchWhatsApp, generateEmergencyMessage } = await import('./messaging');
       const message = generateEmergencyMessage(user?.email, lastEmergencyResult?.location);
 
       launchWhatsApp(contact.phone, message);
-      setTimeout(() => {
-        launchSMS(contact.phone, message);
-      }, 900);
 
       if (lastEmergencyResult) {
+        const nextContacts = lastEmergencyResult.notifiedContacts.map((item) =>
+          item.id === contactId
+            ? {
+                ...item,
+                whatsapp: true,
+                whatsappStatus: 'opened' as const,
+                error: undefined,
+                lastAttemptAt: new Date().toISOString(),
+              }
+            : item
+        );
+
         setLastEmergencyResult({
           ...lastEmergencyResult,
-          notifiedContacts: lastEmergencyResult.notifiedContacts.map((item) =>
-            item.id === contactId ? { ...item, whatsapp: true, sms: true } : item
-          ),
-          successCount: Math.max(lastEmergencyResult.successCount, 1)
+          notifiedContacts: nextContacts,
+          successCount: nextContacts.filter((item) => item.whatsapp).length,
         });
       }
 
@@ -389,9 +400,21 @@ export const useEmergencyNotifications = () => {
     }
   };
 
+  const sendNextQueued = async (): Promise<boolean> => {
+    if (!lastEmergencyResult) return false;
+
+    const nextContact = lastEmergencyResult.notifiedContacts.find(
+      (contact) => !contact.whatsapp || contact.whatsappStatus === 'pending'
+    );
+
+    if (!nextContact) return false;
+    return retryNotification(nextContact.id);
+  };
+
   return {
     triggerAndNotify,
     retryNotification,
+    sendNextQueued,
     isLoading: isLoading || emergencyLoading,
     error,
     distributionStatus: lastEmergencyResult

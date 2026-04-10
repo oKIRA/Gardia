@@ -10,7 +10,8 @@ import { EmergencyButton } from '@/components/EmergencyButton';
 export default function EmergencyPage() {
   const router = useRouter();
   const { lastEmergencyResult } = useGuardiaStore();
-  const { retryNotification, isLoading, distributionStatus } = useEmergencyNotifications();
+  const { retryNotification, sendNextQueued, isLoading, distributionStatus } =
+    useEmergencyNotifications();
   const [status, setStatus] = useState<'idle' | 'done'>('idle');
 
   useEffect(() => {
@@ -43,6 +44,7 @@ export default function EmergencyPage() {
           <EmergencyConfirmation
             result={distributionStatus}
             onRetry={handleRetry}
+            onSendNext={sendNextQueued}
             onBack={() => router.push('/')}
             isRetrying={isLoading}
           />
@@ -58,7 +60,8 @@ export default function EmergencyPage() {
               <div>
                 <h2 className="text-2xl font-bold text-gray-800 mb-2">Acionar Alerta</h2>
                 <p className="text-gray-600">
-                  O envio precisa partir de um toque seu para funcionar melhor no celular.
+                  O primeiro WhatsApp abre automaticamente. Os demais podem ser enviados em
+                  sequencia com um toque para funcionar melhor no celular.
                 </p>
               </div>
             </div>

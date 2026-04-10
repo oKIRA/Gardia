@@ -55,6 +55,14 @@ function MyApp({ Component, pageProps }: AppProps) {
     return () => unsubscribe();
   }, [setUser, setAuthenticated, setLoading]);
 
+  useEffect(() => {
+    if (typeof window === 'undefined' || !('serviceWorker' in navigator)) return;
+
+    navigator.serviceWorker.register('/sw.js').catch((err) => {
+      console.warn('Falha ao registrar service worker:', err);
+    });
+  }, []);
+
   return (
     <>
       <Component {...pageProps} />

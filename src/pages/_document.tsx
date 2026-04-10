@@ -8,7 +8,7 @@ export default function Document() {
         <meta name="description" content="Guardiã - Proteção e apoio para mulheres" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <meta name="theme-color" content="#E91E63" />
-        <link rel="icon" href="/favicon.ico" />
+        <link rel="icon" href="/icon-192.png" />
         <link rel="manifest" href="/manifest.json" />
 
         {/* PWA Meta Tags */}
